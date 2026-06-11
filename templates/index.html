@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Tracker</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 0 16px; }
+    h1 { margin-bottom: 16px; }
+    form { display: flex; gap: 8px; margin-bottom: 24px; }
+    input[type="text"] { flex: 1; padding: 6px; }
+    select, button { padding: 6px 12px; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #ddd; }
+    .badge { background: #007bff; color: #fff; border-radius: 4px; padding: 2px 8px; font-size: 0.8em; margin-right: 8px; }
+    .del { background: none; border: none; color: red; font-size: 1.1em; cursor: pointer; }
+    #error { color: red; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Task Tracker</h1>
+  <form id="task-form">
+    <input type="text" id="name" placeholder="Task name" required>
+    <select id="priority">
+      <option value="1">P1</option>
+      <option value="2">P2</option>
+      <option value="3" selected>P3</option>
+      <option value="4">P4</option>
+      <option value="5">P5</option>
+    </select>
+    <button type="submit">Add</button>
+  </form>
+  <div id="error"></div>
+  <ul id="task-list"></ul>
+
+  <script>
+    const list = document.getElementById("task-list");
+    const errorDiv = document.getElementById("error");
+
+    async function fetchTasks() {
+      const res = await fetch("/tasks");
+      const tasks = await res.json();
+      list.innerHTML = "";
+      tasks.forEach((task, i) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span><span class="badge">P${task.priority}</span>${task.name}</span>
+                        <button class="del" data-index="${i}">✕</button>`;
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("task-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorDiv.textContent = "";
+      const name = document.getElementById("name").value.trim();
+      const priority = parseInt(document.getElementById("priority").value);
+      const res = await fetch("/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, priority })
+      });
+      const data = await res.json();
+      if (!res.ok) { errorDiv.textContent = data.error; return; }
+      document.getElementById("name").value = "";
+      fetchTasks();
+    });
+
+    list.addEventListener("click", async (e) => {
+      if (!e.target.classList.contains("del")) return;
+      const index = e.target.dataset.index;
+      await fetch(`/tasks/${index}`, { method: "DELETE" });
+      fetchTasks();
+    });
+
+    fetchTasks();
+  </script>
+</body>
+</html>
